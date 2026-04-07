@@ -10,7 +10,12 @@
 body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--gray-100);color:var(--gray-800);min-height:100vh}
 header{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;padding:16px 24px;box-shadow:var(--shadow-md);position:sticky;top:0;z-index:100}
 header h1{font-size:1.4rem;font-weight:700;letter-spacing:-.5px}
+header .header-row{display:flex;justify-content:space-between;align-items:center}
 header p{font-size:.8rem;opacity:.85;margin-top:2px}
+.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.status-dot.online{background:#4ade80}
+.status-dot.offline{background:#f87171}
+.status-badge{font-size:.75rem;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:12px;display:flex;align-items:center}
 .nav-tabs{display:flex;background:#fff;border-bottom:2px solid var(--gray-200);padding:0 16px;overflow-x:auto;position:sticky;top:60px;z-index:99;box-shadow:var(--shadow)}
 .nav-tab{padding:12px 20px;cursor:pointer;font-weight:600;font-size:.9rem;color:var(--gray-500);border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;user-select:none}
 .nav-tab:hover{color:var(--primary);background:var(--gray-50)}
@@ -100,6 +105,9 @@ tr:hover{background:var(--gray-50)}
 .toast.error{background:var(--danger)}
 .file-drop{border:2px dashed var(--gray-300);border-radius:8px;padding:20px;text-align:center;color:var(--gray-400);cursor:pointer;transition:all .2s}
 .file-drop:hover,.file-drop.drag{border-color:var(--primary);background:rgba(37,99,235,.04);color:var(--primary)}
+.loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,255,255,.9);z-index:3000;display:flex;justify-content:center;align-items:center;flex-direction:column;gap:12px}
+.spinner{width:40px;height:40px;border:4px solid var(--gray-200);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:768px){
   .stats-grid{grid-template-columns:repeat(2,1fr)}
   .form-grid{grid-template-columns:1fr}
@@ -119,9 +127,22 @@ tr:hover{background:var(--gray-50)}
 </head>
 <body>
 
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <p style="color:var(--gray-500);font-weight:600">Conectando con la base de datos...</p>
+</div>
+
 <header>
-  <h1>CRM - Gestor de Contactos</h1>
-  <p>Sistema de gesti&oacute;n de relaciones con clientes</p>
+  <div class="header-row">
+    <div>
+      <h1>CRM - Gestor de Contactos</h1>
+      <p>Sistema de gesti&oacute;n de relaciones con clientes</p>
+    </div>
+    <div class="status-badge" id="conn-status">
+      <span class="status-dot offline" id="conn-dot"></span>
+      <span id="conn-text">Conectando...</span>
+    </div>
+  </div>
 </header>
 
 <nav class="nav-tabs">
@@ -134,7 +155,6 @@ tr:hover{background:var(--gray-50)}
 <!-- ==================== CONTACTOS ==================== -->
 <div id="tab-contactos" class="tab-content active">
   <div class="stats-grid" id="contactos-stats"></div>
-
   <div class="card">
     <h2 id="form-contacto-title">Agregar Nuevo Contacto</h2>
     <form id="form-contacto" onsubmit="return false">
@@ -171,7 +191,6 @@ tr:hover{background:var(--gray-50)}
       </div>
     </form>
   </div>
-
   <div class="card">
     <h2>Lista de Contactos</h2>
     <div class="toolbar">
@@ -192,16 +211,12 @@ tr:hover{background:var(--gray-50)}
       </select>
     </div>
     <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Nombre</th><th>Email</th><th>Empresa</th><th>Tipo</th><th>Estado</th><th>Valor</th><th>Acciones</th></tr>
-        </thead>
+      <table><thead><tr><th>Nombre</th><th>Email</th><th>Empresa</th><th>Tipo</th><th>Estado</th><th>Valor</th><th>Acciones</th></tr></thead>
         <tbody id="tabla-contactos"></tbody>
       </table>
     </div>
     <div id="contactos-empty" class="empty-state" style="display:none">
-      <div class="icon">&#128100;</div>
-      <p>No hay contactos registrados. Agrega el primero arriba.</p>
+      <div class="icon">&#128100;</div><p>No hay contactos registrados. Agrega el primero arriba.</p>
     </div>
   </div>
 </div>
@@ -209,7 +224,6 @@ tr:hover{background:var(--gray-50)}
 <!-- ==================== PROYECTOS ==================== -->
 <div id="tab-proyectos" class="tab-content">
   <div class="stats-grid" id="proyectos-stats"></div>
-
   <div class="card">
     <h2 id="form-proyecto-title">Crear Nuevo Proyecto</h2>
     <form id="form-proyecto" onsubmit="return false">
@@ -235,7 +249,7 @@ tr:hover{background:var(--gray-50)}
         <div class="form-group"><label>Fecha de entrega esperada</label><input id="p-fecha-entrega" type="date"></div>
         <div class="form-group full"><label>Notas</label><textarea id="p-notas" rows="2"></textarea></div>
         <div class="form-group full">
-          <label>Documentos adjuntos</label>
+          <label>Documentos adjuntos (max 2MB por archivo)</label>
           <div class="file-drop" id="file-drop" onclick="document.getElementById('p-archivos').click()">
             Haz clic o arrastra archivos aqu&iacute; (PDF, DOCX, XLSX, JPG, etc.)
           </div>
@@ -249,7 +263,6 @@ tr:hover{background:var(--gray-50)}
       </div>
     </form>
   </div>
-
   <div class="card">
     <h2>Lista de Proyectos</h2>
     <div class="toolbar">
@@ -268,16 +281,12 @@ tr:hover{background:var(--gray-50)}
       </select>
     </div>
     <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Proyecto</th><th>Contacto</th><th>Estado</th><th>Monto</th><th>Propuesta</th><th>Entrega</th><th>Docs</th><th>Acciones</th></tr>
-        </thead>
+      <table><thead><tr><th>Proyecto</th><th>Contacto</th><th>Estado</th><th>Monto</th><th>Propuesta</th><th>Entrega</th><th>Docs</th><th>Acciones</th></tr></thead>
         <tbody id="tabla-proyectos"></tbody>
       </table>
     </div>
     <div id="proyectos-empty" class="empty-state" style="display:none">
-      <div class="icon">&#128196;</div>
-      <p>No hay proyectos registrados. Crea el primero arriba.</p>
+      <div class="icon">&#128196;</div><p>No hay proyectos registrados. Crea el primero arriba.</p>
     </div>
   </div>
 </div>
@@ -285,7 +294,6 @@ tr:hover{background:var(--gray-50)}
 <!-- ==================== REPORTES ==================== -->
 <div id="tab-reportes" class="tab-content">
   <div class="stats-grid" id="reportes-stats"></div>
-
   <div class="card">
     <h2>Descargas y Exportaciones</h2>
     <div class="btn-group" style="margin-top:0">
@@ -295,22 +303,18 @@ tr:hover{background:var(--gray-50)}
       <button class="btn btn-outline" onclick="exportarJSON()">Exportar Backup JSON</button>
     </div>
   </div>
-
   <div class="card">
     <h2>Proyectos por Estado</h2>
     <div class="table-wrap">
-      <table>
-        <thead><tr><th>Estado</th><th>Cantidad</th><th>Monto Total</th><th>% del Total</th></tr></thead>
+      <table><thead><tr><th>Estado</th><th>Cantidad</th><th>Monto Total</th><th>% del Total</th></tr></thead>
         <tbody id="tabla-resumen-proyectos"></tbody>
       </table>
     </div>
   </div>
-
   <div class="card">
     <h2>Contactos por Tipo</h2>
     <div class="table-wrap">
-      <table>
-        <thead><tr><th>Tipo</th><th>Cantidad</th><th>Valor Potencial</th><th>% del Total</th></tr></thead>
+      <table><thead><tr><th>Tipo</th><th>Cantidad</th><th>Valor Potencial</th><th>% del Total</th></tr></thead>
         <tbody id="tabla-resumen-contactos"></tbody>
       </table>
     </div>
@@ -321,25 +325,22 @@ tr:hover{background:var(--gray-50)}
 <div id="tab-datos" class="tab-content">
   <div class="card">
     <h2>Exportar Datos</h2>
-    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:12px">Descarga un respaldo completo de todos tus datos (contactos, proyectos y documentos) en formato JSON.</p>
+    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:12px">Descarga un respaldo completo de todos tus datos en formato JSON.</p>
     <button class="btn btn-primary" onclick="exportarJSON()">Exportar Backup Completo (.json)</button>
   </div>
-
   <div class="card">
     <h2>Importar Datos</h2>
-    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:12px">Restaura datos desde un archivo JSON previamente exportado. Los datos actuales ser&aacute;n reemplazados.</p>
+    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:12px">Restaura datos desde un archivo JSON. Los datos actuales ser&aacute;n reemplazados.</p>
     <input type="file" id="import-file" accept=".json" style="display:none" onchange="importarJSON(this)">
     <button class="btn btn-warning" onclick="document.getElementById('import-file').click()">Importar desde JSON</button>
   </div>
-
   <div class="card">
     <h2>Borrar Todos los Datos</h2>
-    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:12px">Elimina permanentemente todos los contactos, proyectos y documentos almacenados. Esta acci&oacute;n no se puede deshacer.</p>
+    <p style="color:var(--gray-500);font-size:.9rem;margin-bottom:12px">Elimina permanentemente todos los datos de la base de datos compartida. Esta acci&oacute;n no se puede deshacer.</p>
     <button class="btn btn-danger" onclick="confirmarBorrarTodo()">Borrar Todo</button>
   </div>
-
   <div class="card">
-    <h2>Informaci&oacute;n del Almacenamiento</h2>
+    <h2>Informaci&oacute;n de la Base de Datos</h2>
     <div class="detail-grid" id="storage-info"></div>
   </div>
 </div>
@@ -351,7 +352,7 @@ tr:hover{background:var(--gray-50)}
     <p id="modal-confirm-msg"></p>
     <div class="btn-group">
       <button class="btn btn-outline" onclick="cerrarModal('modal-confirm')">Cancelar</button>
-      <button class="btn btn-danger" id="modal-confirm-btn" onclick="">Confirmar</button>
+      <button class="btn btn-danger" id="modal-confirm-btn">Confirmar</button>
     </div>
   </div>
 </div>
@@ -368,18 +369,47 @@ tr:hover{background:var(--gray-50)}
 
 <div id="toast" class="toast"></div>
 
-<script>
-// ===================== DATA LAYER =====================
-const KEYS = { contactos: 'crm_contactos', proyectos: 'crm_proyectos', documentos: 'crm_documentos' };
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
-function load(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } }
-function save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
-function loadDocs() { try { return JSON.parse(localStorage.getItem(KEYS.documentos)) || {}; } catch { return {}; } }
-function saveDocs(d) { localStorage.setItem(KEYS.documentos, JSON.stringify(d)); }
+<script>
+// ===================== FIREBASE CONFIG =====================
+const firebaseConfig = {
+  apiKey: "AIzaSyDwpD8DJde_LeX3NeO9LHM8_mef4mU--os",
+  authDomain: "cti-crm-acc43.firebaseapp.com",
+  databaseURL: "https://cti-crm-acc43-default-rtdb.firebaseio.com",
+  projectId: "cti-crm-acc43",
+  storageBucket: "cti-crm-acc43.firebasestorage.app",
+  messagingSenderId: "783044489759",
+  appId: "1:783044489759:web:e397c298f6ae1b4d5e5b2a"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const refContactos = db.ref('contactos');
+const refProyectos = db.ref('proyectos');
+const refDocsMeta = db.ref('documentos_meta');
+const refDocsData = db.ref('documentos_data');
+
+// ===================== LOCAL CACHE =====================
+let contactosCache = {};
+let proyectosCache = {};
+let docsMetaCache = {};
+
+function getContactos() { return Object.values(contactosCache); }
+function getProyectos() { return Object.values(proyectosCache); }
+function getDocsMeta(proyectoId) {
+  if (!docsMetaCache[proyectoId]) return [];
+  return Object.entries(docsMetaCache[proyectoId]).map(([id, d]) => ({ id, ...d }));
+}
+
+// ===================== UTILS =====================
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 function fmt$(v) { return v ? '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '$0.00'; }
-function fmtDate(d) { if (!d) return '—'; const p = d.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d; }
+function fmtDate(d) { if (!d) return '—'; const p = d.split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : d; }
 function today() { return new Date().toISOString().split('T')[0]; }
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
 
 function toast(msg, type) {
   const t = document.getElementById('toast');
@@ -388,6 +418,48 @@ function toast(msg, type) {
   setTimeout(() => t.className = 'toast', 3000);
 }
 
+// ===================== CONNECTION STATUS =====================
+db.ref('.info/connected').on('value', (snap) => {
+  const dot = document.getElementById('conn-dot');
+  const txt = document.getElementById('conn-text');
+  if (snap.val() === true) {
+    dot.className = 'status-dot online';
+    txt.textContent = 'En l\u00ednea';
+  } else {
+    dot.className = 'status-dot offline';
+    txt.textContent = 'Sin conexi\u00f3n';
+  }
+});
+
+// ===================== REAL-TIME LISTENERS =====================
+let initialLoad = 3;
+function checkReady() {
+  initialLoad--;
+  if (initialLoad <= 0) {
+    document.getElementById('loading').style.display = 'none';
+    renderAll();
+  }
+}
+
+refContactos.on('value', (snap) => {
+  contactosCache = snap.val() || {};
+  renderContactos();
+  actualizarSelectContactos();
+  checkReady();
+});
+
+refProyectos.on('value', (snap) => {
+  proyectosCache = snap.val() || {};
+  renderProyectos();
+  checkReady();
+});
+
+refDocsMeta.on('value', (snap) => {
+  docsMetaCache = snap.val() || {};
+  renderProyectos();
+  checkReady();
+});
+
 // ===================== TABS =====================
 document.querySelectorAll('.nav-tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -395,16 +467,12 @@ document.querySelectorAll('.nav-tab').forEach(tab => {
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
-    if (tab.dataset.tab === 'proyectos') actualizarSelectContactos();
     if (tab.dataset.tab === 'reportes') renderReportes();
     if (tab.dataset.tab === 'datos') renderStorageInfo();
   });
 });
 
 // ===================== CONTACTOS =====================
-function getContactos() { return load(KEYS.contactos); }
-function setContactos(c) { save(KEYS.contactos, c); }
-
 function guardarContacto() {
   const id = document.getElementById('c-id').value;
   const nombre = document.getElementById('c-nombre').value.trim();
@@ -414,38 +482,30 @@ function guardarContacto() {
 
   if (!nombre || !email || !empresa || !tipo) { toast('Completa los campos obligatorios (*)', 'error'); return; }
 
+  const cid = id || uid();
+  const existing = contactosCache[cid];
+
   const contacto = {
-    id: id || uid(),
-    nombre,
-    email,
-    empresa,
+    nombre, email, empresa,
     telefono: document.getElementById('c-telefono').value.trim(),
     puesto: document.getElementById('c-puesto').value.trim(),
     tipo,
     estado: document.getElementById('c-estado').value,
     valor: parseFloat(document.getElementById('c-valor').value) || 0,
-    fecha_creacion: id ? undefined : today(),
+    fecha_creacion: existing ? existing.fecha_creacion : today(),
     ultimo_contacto: today(),
     notas: document.getElementById('c-notas').value.trim()
   };
 
-  const lista = getContactos();
-  if (id) {
-    const idx = lista.findIndex(c => c.id === id);
-    if (idx !== -1) { contacto.fecha_creacion = lista[idx].fecha_creacion; lista[idx] = contacto; }
-  } else {
-    lista.push(contacto);
-  }
-  setContactos(lista);
-  cancelarEdicionContacto();
-  renderContactos();
-  toast(id ? 'Contacto actualizado' : 'Contacto agregado', 'success');
+  refContactos.child(cid).set(contacto)
+    .then(() => { toast(id ? 'Contacto actualizado' : 'Contacto agregado', 'success'); cancelarEdicionContacto(); })
+    .catch(err => toast('Error: ' + err.message, 'error'));
 }
 
 function editarContacto(id) {
-  const c = getContactos().find(x => x.id === id);
+  const c = contactosCache[id];
   if (!c) return;
-  document.getElementById('c-id').value = c.id;
+  document.getElementById('c-id').value = id;
   document.getElementById('c-nombre').value = c.nombre;
   document.getElementById('c-email').value = c.email;
   document.getElementById('c-empresa').value = c.empresa;
@@ -456,7 +516,6 @@ function editarContacto(id) {
   document.getElementById('c-valor').value = c.valor || '';
   document.getElementById('c-notas').value = c.notas || '';
   document.getElementById('form-contacto-title').textContent = 'Editar Contacto';
-  document.getElementById('tab-contactos').scrollTo({ top: 0, behavior: 'smooth' });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -467,69 +526,77 @@ function cancelarEdicionContacto() {
 }
 
 function eliminarContacto(id) {
-  mostrarConfirmacion('Eliminar Contacto', '¿Estás seguro de eliminar este contacto? Los proyectos asociados no se eliminarán.', () => {
-    const lista = getContactos().filter(c => c.id !== id);
-    setContactos(lista);
-    renderContactos();
-    toast('Contacto eliminado', 'success');
+  mostrarConfirmacion('Eliminar Contacto', '\u00bfEst\u00e1s seguro de eliminar este contacto?', () => {
+    refContactos.child(id).remove()
+      .then(() => toast('Contacto eliminado', 'success'))
+      .catch(err => toast('Error: ' + err.message, 'error'));
   });
 }
 
 function verContacto(id) {
-  const c = getContactos().find(x => x.id === id);
+  const c = contactosCache[id];
   if (!c) return;
-  const proyectos = load(KEYS.proyectos).filter(p => p.contacto_id === id);
+  const proyectos = getProyectos().filter(p => p.contacto_id === id);
   document.getElementById('modal-detalle-title').textContent = c.nombre;
-  document.getElementById('modal-detalle-body').innerHTML = `
-    <dl class="detail-grid">
-      <dt>Email</dt><dd>${esc(c.email)}</dd>
-      <dt>Empresa</dt><dd>${esc(c.empresa)}</dd>
-      <dt>Tel&eacute;fono</dt><dd>${esc(c.telefono || '—')}</dd>
-      <dt>Puesto</dt><dd>${esc(c.puesto || '—')}</dd>
-      <dt>Tipo</dt><dd>${badgeTipo(c.tipo)}</dd>
-      <dt>Estado</dt><dd>${badgeEstadoContacto(c.estado)}</dd>
-      <dt>Valor potencial</dt><dd>${fmt$(c.valor)}</dd>
-      <dt>Primer contacto</dt><dd>${fmtDate(c.fecha_creacion)}</dd>
-      <dt>&Uacute;ltimo contacto</dt><dd>${fmtDate(c.ultimo_contacto)}</dd>
-      <dt>Notas</dt><dd>${esc(c.notas || '—')}</dd>
-      <dt>Proyectos</dt><dd>${proyectos.length} proyecto(s)</dd>
-    </dl>
-    ${proyectos.length ? '<h4 style="margin:16px 0 8px;font-size:.9rem">Proyectos asociados:</h4><ul style="list-style:disc;padding-left:20px;font-size:.85rem">' + proyectos.map(p => `<li>${esc(p.titulo)} — ${badgeEstadoProyecto(p.estado)} — ${fmt$(p.monto)}</li>`).join('') + '</ul>' : ''}
-  `;
+  document.getElementById('modal-detalle-body').innerHTML =
+    '<dl class="detail-grid">' +
+      '<dt>Email</dt><dd>' + esc(c.email) + '</dd>' +
+      '<dt>Empresa</dt><dd>' + esc(c.empresa) + '</dd>' +
+      '<dt>Tel\u00e9fono</dt><dd>' + esc(c.telefono || '\u2014') + '</dd>' +
+      '<dt>Puesto</dt><dd>' + esc(c.puesto || '\u2014') + '</dd>' +
+      '<dt>Tipo</dt><dd>' + badgeTipo(c.tipo) + '</dd>' +
+      '<dt>Estado</dt><dd>' + badgeEstadoContacto(c.estado) + '</dd>' +
+      '<dt>Valor potencial</dt><dd>' + fmt$(c.valor) + '</dd>' +
+      '<dt>Primer contacto</dt><dd>' + fmtDate(c.fecha_creacion) + '</dd>' +
+      '<dt>\u00daltimo contacto</dt><dd>' + fmtDate(c.ultimo_contacto) + '</dd>' +
+      '<dt>Notas</dt><dd>' + esc(c.notas || '\u2014') + '</dd>' +
+      '<dt>Proyectos</dt><dd>' + proyectos.length + ' proyecto(s)</dd>' +
+    '</dl>' +
+    (proyectos.length ? '<h4 style="margin:16px 0 8px;font-size:.9rem">Proyectos asociados:</h4><ul style="list-style:disc;padding-left:20px;font-size:.85rem">' +
+      proyectos.map(p => '<li>' + esc(p.titulo) + ' \u2014 ' + badgeEstadoProyecto(p.estado) + ' \u2014 ' + fmt$(p.monto) + '</li>').join('') + '</ul>' : '');
   abrirModal('modal-detalle');
 }
 
 function renderContactos() {
   const lista = getContactos();
-  const buscar = document.getElementById('buscar-contacto').value.toLowerCase();
+  const buscar = (document.getElementById('buscar-contacto').value || '').toLowerCase();
   const tipo = document.getElementById('filtro-tipo').value;
   const estado = document.getElementById('filtro-estado').value;
   const filtrada = lista.filter(c => {
-    if (buscar && !c.nombre.toLowerCase().includes(buscar) && !c.empresa.toLowerCase().includes(buscar)) return false;
+    if (buscar && !(c.nombre||'').toLowerCase().includes(buscar) && !(c.empresa||'').toLowerCase().includes(buscar)) return false;
+    if (tipo && c.tipo !== tipo) return false;
+    if (estado && c.estado !== estado) return false;
+    return true;
+  });
+  // Need IDs for actions - rebuild with keys
+  const entries = Object.entries(contactosCache).filter(([id, c]) => {
+    if (buscar && !(c.nombre||'').toLowerCase().includes(buscar) && !(c.empresa||'').toLowerCase().includes(buscar)) return false;
     if (tipo && c.tipo !== tipo) return false;
     if (estado && c.estado !== estado) return false;
     return true;
   });
   const tbody = document.getElementById('tabla-contactos');
   const empty = document.getElementById('contactos-empty');
-  if (filtrada.length === 0) {
+  if (entries.length === 0) {
     tbody.innerHTML = '';
     empty.style.display = 'block';
   } else {
     empty.style.display = 'none';
-    tbody.innerHTML = filtrada.map(c => `<tr>
-      <td><strong>${esc(c.nombre)}</strong></td>
-      <td>${esc(c.email)}</td>
-      <td>${esc(c.empresa)}</td>
-      <td>${badgeTipo(c.tipo)}</td>
-      <td>${badgeEstadoContacto(c.estado)}</td>
-      <td>${fmt$(c.valor)}</td>
-      <td class="actions">
-        <button class="btn-view" onclick="verContacto('${c.id}')">Ver</button>
-        <button class="btn-edit" onclick="editarContacto('${c.id}')">Editar</button>
-        <button class="btn-del" onclick="eliminarContacto('${c.id}')">Eliminar</button>
-      </td>
-    </tr>`).join('');
+    tbody.innerHTML = entries.map(([id, c]) =>
+      '<tr>' +
+        '<td><strong>' + esc(c.nombre) + '</strong></td>' +
+        '<td>' + esc(c.email) + '</td>' +
+        '<td>' + esc(c.empresa) + '</td>' +
+        '<td>' + badgeTipo(c.tipo) + '</td>' +
+        '<td>' + badgeEstadoContacto(c.estado) + '</td>' +
+        '<td>' + fmt$(c.valor) + '</td>' +
+        '<td class="actions">' +
+          '<button class="btn-view" onclick="verContacto(\'' + id + '\')">Ver</button>' +
+          '<button class="btn-edit" onclick="editarContacto(\'' + id + '\')">Editar</button>' +
+          '<button class="btn-del" onclick="eliminarContacto(\'' + id + '\')">Eliminar</button>' +
+        '</td>' +
+      '</tr>'
+    ).join('');
   }
   renderContactoStats();
 }
@@ -540,34 +607,33 @@ function renderContactoStats() {
   const prospectos = lista.filter(c => c.tipo === 'Prospecto').length;
   const proveedores = lista.filter(c => c.tipo === 'Proveedor').length;
   const valorTotal = lista.reduce((s, c) => s + (c.valor || 0), 0);
-  document.getElementById('contactos-stats').innerHTML = `
-    <div class="stat-card"><div class="label">Total Contactos</div><div class="value">${lista.length}</div></div>
-    <div class="stat-card green"><div class="label">Clientes</div><div class="value">${clientes}</div></div>
-    <div class="stat-card yellow"><div class="label">Prospectos</div><div class="value">${prospectos}</div></div>
-    <div class="stat-card cyan"><div class="label">Proveedores</div><div class="value">${proveedores}</div></div>
-    <div class="stat-card"><div class="label">Valor Potencial Total</div><div class="value">${fmt$(valorTotal)}</div></div>
-  `;
+  document.getElementById('contactos-stats').innerHTML =
+    '<div class="stat-card"><div class="label">Total Contactos</div><div class="value">' + lista.length + '</div></div>' +
+    '<div class="stat-card green"><div class="label">Clientes</div><div class="value">' + clientes + '</div></div>' +
+    '<div class="stat-card yellow"><div class="label">Prospectos</div><div class="value">' + prospectos + '</div></div>' +
+    '<div class="stat-card cyan"><div class="label">Proveedores</div><div class="value">' + proveedores + '</div></div>' +
+    '<div class="stat-card"><div class="label">Valor Potencial Total</div><div class="value">' + fmt$(valorTotal) + '</div></div>';
 }
 
 // ===================== PROYECTOS =====================
-function getProyectos() { return load(KEYS.proyectos); }
-function setProyectos(p) { save(KEYS.proyectos, p); }
-
 let archivosPendientes = [];
 
 function actualizarSelectContactos() {
-  const contactos = getContactos();
+  const entries = Object.entries(contactosCache);
   const selects = [document.getElementById('p-contacto'), document.getElementById('filtro-proyecto-contacto')];
   selects.forEach(sel => {
+    if (!sel) return;
     const val = sel.value;
     const firstOpt = sel.options[0].textContent;
-    sel.innerHTML = `<option value="">${firstOpt}</option>` + contactos.map(c => `<option value="${c.id}">${esc(c.nombre)} — ${esc(c.empresa)}</option>`).join('');
+    sel.innerHTML = '<option value="">' + firstOpt + '</option>' +
+      entries.map(([id, c]) => '<option value="' + id + '">' + esc(c.nombre) + ' \u2014 ' + esc(c.empresa) + '</option>').join('');
     sel.value = val;
   });
 }
 
 function previsualizarArchivos(files) {
   for (const f of files) {
+    if (f.size > 2 * 1024 * 1024) { toast('Archivo "' + f.name + '" excede 2MB', 'error'); continue; }
     archivosPendientes.push(f);
   }
   renderArchivosPreview();
@@ -575,60 +641,12 @@ function previsualizarArchivos(files) {
 
 function renderArchivosPreview() {
   const ul = document.getElementById('archivos-preview');
-  ul.innerHTML = archivosPendientes.map((f, i) => `
-    <li class="doc-item">
-      <span class="name">${esc(f.name)}</span>
-      <span class="meta">${(f.size / 1024).toFixed(1)} KB</span>
-      <button class="btn-del btn-sm" onclick="archivosPendientes.splice(${i},1);renderArchivosPreview()">X</button>
-    </li>`).join('');
-}
-
-async function guardarProyecto() {
-  const id = document.getElementById('p-id').value;
-  const contacto_id = document.getElementById('p-contacto').value;
-  const titulo = document.getElementById('p-titulo').value.trim();
-  const estado = document.getElementById('p-estado').value;
-
-  if (!contacto_id || !titulo || !estado) { toast('Completa los campos obligatorios (*)', 'error'); return; }
-
-  const proyecto = {
-    id: id || uid(),
-    contacto_id,
-    titulo,
-    descripcion: document.getElementById('p-descripcion').value.trim(),
-    estado,
-    monto: parseFloat(document.getElementById('p-monto').value) || 0,
-    fecha_propuesta: document.getElementById('p-fecha-propuesta').value || today(),
-    fecha_entrega: document.getElementById('p-fecha-entrega').value || '',
-    notas: document.getElementById('p-notas').value.trim()
-  };
-
-  // Process files
-  const docs = loadDocs();
-  if (!docs[proyecto.id]) docs[proyecto.id] = [];
-  for (const f of archivosPendientes) {
-    const base64 = await fileToBase64(f);
-    docs[proyecto.id].push({ id: uid(), nombre: f.name, tipo: f.type, size: f.size, datos_base64: base64 });
-  }
-  saveDocs(docs);
-
-  const lista = getProyectos();
-  if (id) {
-    const idx = lista.findIndex(p => p.id === id);
-    if (idx !== -1) lista[idx] = proyecto;
-  } else {
-    lista.push(proyecto);
-  }
-  setProyectos(lista);
-
-  // Update ultimo_contacto
-  const contactos = getContactos();
-  const ci = contactos.findIndex(c => c.id === contacto_id);
-  if (ci !== -1) { contactos[ci].ultimo_contacto = today(); setContactos(contactos); }
-
-  cancelarEdicionProyecto();
-  renderProyectos();
-  toast(id ? 'Proyecto actualizado' : 'Proyecto creado', 'success');
+  ul.innerHTML = archivosPendientes.map((f, i) =>
+    '<li class="doc-item">' +
+      '<span class="name">' + esc(f.name) + '</span>' +
+      '<span class="meta">' + (f.size / 1024).toFixed(1) + ' KB</span>' +
+      '<button class="btn-del btn-sm" onclick="archivosPendientes.splice(' + i + ',1);renderArchivosPreview()">X</button>' +
+    '</li>').join('');
 }
 
 function fileToBase64(file) {
@@ -640,11 +658,53 @@ function fileToBase64(file) {
   });
 }
 
+async function guardarProyecto() {
+  const id = document.getElementById('p-id').value;
+  const contacto_id = document.getElementById('p-contacto').value;
+  const titulo = document.getElementById('p-titulo').value.trim();
+  const estado = document.getElementById('p-estado').value;
+
+  if (!contacto_id || !titulo || !estado) { toast('Completa los campos obligatorios (*)', 'error'); return; }
+
+  const pid = id || uid();
+  const proyecto = {
+    contacto_id, titulo,
+    descripcion: document.getElementById('p-descripcion').value.trim(),
+    estado,
+    monto: parseFloat(document.getElementById('p-monto').value) || 0,
+    fecha_propuesta: document.getElementById('p-fecha-propuesta').value || today(),
+    fecha_entrega: document.getElementById('p-fecha-entrega').value || '',
+    notas: document.getElementById('p-notas').value.trim()
+  };
+
+  try {
+    // Save project
+    await refProyectos.child(pid).set(proyecto);
+
+    // Save documents
+    for (const f of archivosPendientes) {
+      const docId = uid();
+      const base64 = await fileToBase64(f);
+      await refDocsMeta.child(pid).child(docId).set({ nombre: f.name, tipo: f.type, size: f.size });
+      await refDocsData.child(docId).set({ datos_base64: base64 });
+    }
+
+    // Update ultimo_contacto
+    if (contactosCache[contacto_id]) {
+      await refContactos.child(contacto_id).child('ultimo_contacto').set(today());
+    }
+
+    toast(id ? 'Proyecto actualizado' : 'Proyecto creado', 'success');
+    cancelarEdicionProyecto();
+  } catch (err) {
+    toast('Error: ' + err.message, 'error');
+  }
+}
+
 function editarProyecto(id) {
-  const p = getProyectos().find(x => x.id === id);
+  const p = proyectosCache[id];
   if (!p) return;
-  actualizarSelectContactos();
-  document.getElementById('p-id').value = p.id;
+  document.getElementById('p-id').value = id;
   document.getElementById('p-contacto').value = p.contacto_id;
   document.getElementById('p-titulo').value = p.titulo;
   document.getElementById('p-descripcion').value = p.descripcion || '';
@@ -668,76 +728,73 @@ function cancelarEdicionProyecto() {
 }
 
 function eliminarProyecto(id) {
-  mostrarConfirmacion('Eliminar Proyecto', '¿Estás seguro de eliminar este proyecto y sus documentos adjuntos?', () => {
-    const lista = getProyectos().filter(p => p.id !== id);
-    setProyectos(lista);
-    const docs = loadDocs();
-    delete docs[id];
-    saveDocs(docs);
-    renderProyectos();
-    toast('Proyecto eliminado', 'success');
+  mostrarConfirmacion('Eliminar Proyecto', '\u00bfEst\u00e1s seguro de eliminar este proyecto y sus documentos?', async () => {
+    try {
+      // Delete doc data
+      const docs = getDocsMeta(id);
+      for (const d of docs) { await refDocsData.child(d.id).remove(); }
+      await refDocsMeta.child(id).remove();
+      await refProyectos.child(id).remove();
+      toast('Proyecto eliminado', 'success');
+    } catch (err) { toast('Error: ' + err.message, 'error'); }
   });
 }
 
 function verProyecto(id) {
-  const p = getProyectos().find(x => x.id === id);
+  const p = proyectosCache[id];
   if (!p) return;
-  const contacto = getContactos().find(c => c.id === p.contacto_id);
-  const docs = loadDocs()[id] || [];
+  const contacto = contactosCache[p.contacto_id];
+  const docs = getDocsMeta(id);
   document.getElementById('modal-detalle-title').textContent = p.titulo;
-  document.getElementById('modal-detalle-body').innerHTML = `
-    <dl class="detail-grid">
-      <dt>Contacto</dt><dd>${esc(contacto ? contacto.nombre + ' (' + contacto.empresa + ')' : 'No encontrado')}</dd>
-      <dt>Estado</dt><dd>${badgeEstadoProyecto(p.estado)}</dd>
-      <dt>Monto</dt><dd>${fmt$(p.monto)}</dd>
-      <dt>Descripci&oacute;n</dt><dd>${esc(p.descripcion || '—')}</dd>
-      <dt>Fecha propuesta</dt><dd>${fmtDate(p.fecha_propuesta)}</dd>
-      <dt>Fecha entrega</dt><dd>${fmtDate(p.fecha_entrega)}</dd>
-      <dt>Notas</dt><dd>${esc(p.notas || '—')}</dd>
-    </dl>
-    <h4 style="margin:16px 0 8px;font-size:.9rem">Documentos (${docs.length})</h4>
-    ${docs.length ? '<ul class="doc-list">' + docs.map(d => `
-      <li class="doc-item">
-        <span class="name">${esc(d.nombre)}</span>
-        <span style="display:flex;gap:4px">
-          <button class="btn-dl btn-sm" onclick="descargarDoc('${id}','${d.id}')">Descargar</button>
-          <button class="btn-del btn-sm" onclick="eliminarDoc('${id}','${d.id}')">Eliminar</button>
-        </span>
-      </li>`).join('') + '</ul>' : '<p style="color:var(--gray-400);font-size:.85rem">Sin documentos adjuntos</p>'}
-  `;
+  document.getElementById('modal-detalle-body').innerHTML =
+    '<dl class="detail-grid">' +
+      '<dt>Contacto</dt><dd>' + esc(contacto ? contacto.nombre + ' (' + contacto.empresa + ')' : 'No encontrado') + '</dd>' +
+      '<dt>Estado</dt><dd>' + badgeEstadoProyecto(p.estado) + '</dd>' +
+      '<dt>Monto</dt><dd>' + fmt$(p.monto) + '</dd>' +
+      '<dt>Descripci\u00f3n</dt><dd>' + esc(p.descripcion || '\u2014') + '</dd>' +
+      '<dt>Fecha propuesta</dt><dd>' + fmtDate(p.fecha_propuesta) + '</dd>' +
+      '<dt>Fecha entrega</dt><dd>' + fmtDate(p.fecha_entrega) + '</dd>' +
+      '<dt>Notas</dt><dd>' + esc(p.notas || '\u2014') + '</dd>' +
+    '</dl>' +
+    '<h4 style="margin:16px 0 8px;font-size:.9rem">Documentos (' + docs.length + ')</h4>' +
+    (docs.length ?
+      '<ul class="doc-list">' + docs.map(d =>
+        '<li class="doc-item">' +
+          '<span class="name">' + esc(d.nombre) + ' <span class="meta">(' + ((d.size || 0) / 1024).toFixed(1) + ' KB)</span></span>' +
+          '<span style="display:flex;gap:4px">' +
+            '<button class="btn-dl btn-sm" onclick="descargarDoc(\'' + d.id + '\',\'' + esc(d.nombre) + '\')">Descargar</button>' +
+            '<button class="btn-del btn-sm" onclick="eliminarDoc(\'' + id + '\',\'' + d.id + '\')">Eliminar</button>' +
+          '</span>' +
+        '</li>').join('') + '</ul>'
+      : '<p style="color:var(--gray-400);font-size:.85rem">Sin documentos adjuntos</p>');
   abrirModal('modal-detalle');
 }
 
-function descargarDoc(proyectoId, docId) {
-  const docs = loadDocs()[proyectoId] || [];
-  const doc = docs.find(d => d.id === docId);
-  if (!doc) return;
-  const a = document.createElement('a');
-  a.href = doc.datos_base64;
-  a.download = doc.nombre;
-  a.click();
+function descargarDoc(docId, nombre) {
+  refDocsData.child(docId).once('value').then(snap => {
+    const data = snap.val();
+    if (!data || !data.datos_base64) { toast('Documento no encontrado', 'error'); return; }
+    const a = document.createElement('a');
+    a.href = data.datos_base64;
+    a.download = nombre;
+    a.click();
+  }).catch(err => toast('Error: ' + err.message, 'error'));
 }
 
 function eliminarDoc(proyectoId, docId) {
-  const docs = loadDocs();
-  if (docs[proyectoId]) {
-    docs[proyectoId] = docs[proyectoId].filter(d => d.id !== docId);
-    saveDocs(docs);
-    verProyecto(proyectoId);
-    toast('Documento eliminado', 'success');
-  }
+  refDocsData.child(docId).remove();
+  refDocsMeta.child(proyectoId).child(docId).remove()
+    .then(() => { toast('Documento eliminado', 'success'); verProyecto(proyectoId); })
+    .catch(err => toast('Error: ' + err.message, 'error'));
 }
 
 function renderProyectos() {
-  const lista = getProyectos();
-  const contactos = getContactos();
-  const buscar = document.getElementById('buscar-proyecto').value.toLowerCase();
+  const buscar = (document.getElementById('buscar-proyecto').value || '').toLowerCase();
   const estado = document.getElementById('filtro-proyecto-estado').value;
   const contactoFiltro = document.getElementById('filtro-proyecto-contacto').value;
-  const docs = loadDocs();
 
-  const filtrada = lista.filter(p => {
-    if (buscar && !p.titulo.toLowerCase().includes(buscar)) return false;
+  const entries = Object.entries(proyectosCache).filter(([id, p]) => {
+    if (buscar && !(p.titulo||'').toLowerCase().includes(buscar)) return false;
     if (estado && p.estado !== estado) return false;
     if (contactoFiltro && p.contacto_id !== contactoFiltro) return false;
     return true;
@@ -745,28 +802,28 @@ function renderProyectos() {
 
   const tbody = document.getElementById('tabla-proyectos');
   const empty = document.getElementById('proyectos-empty');
-  if (filtrada.length === 0) {
+  if (entries.length === 0) {
     tbody.innerHTML = '';
     empty.style.display = 'block';
   } else {
     empty.style.display = 'none';
-    tbody.innerHTML = filtrada.map(p => {
-      const c = contactos.find(x => x.id === p.contacto_id);
-      const numDocs = (docs[p.id] || []).length;
-      return `<tr>
-        <td><strong>${esc(p.titulo)}</strong></td>
-        <td>${esc(c ? c.nombre : '—')}</td>
-        <td>${badgeEstadoProyecto(p.estado)}</td>
-        <td>${fmt$(p.monto)}</td>
-        <td>${fmtDate(p.fecha_propuesta)}</td>
-        <td>${fmtDate(p.fecha_entrega)}</td>
-        <td>${numDocs > 0 ? '<span class="badge badge-cyan">' + numDocs + '</span>' : '—'}</td>
-        <td class="actions">
-          <button class="btn-view" onclick="verProyecto('${p.id}')">Ver</button>
-          <button class="btn-edit" onclick="editarProyecto('${p.id}')">Editar</button>
-          <button class="btn-del" onclick="eliminarProyecto('${p.id}')">Eliminar</button>
-        </td>
-      </tr>`;
+    tbody.innerHTML = entries.map(([id, p]) => {
+      const c = contactosCache[p.contacto_id];
+      const numDocs = getDocsMeta(id).length;
+      return '<tr>' +
+        '<td><strong>' + esc(p.titulo) + '</strong></td>' +
+        '<td>' + esc(c ? c.nombre : '\u2014') + '</td>' +
+        '<td>' + badgeEstadoProyecto(p.estado) + '</td>' +
+        '<td>' + fmt$(p.monto) + '</td>' +
+        '<td>' + fmtDate(p.fecha_propuesta) + '</td>' +
+        '<td>' + fmtDate(p.fecha_entrega) + '</td>' +
+        '<td>' + (numDocs > 0 ? '<span class="badge badge-cyan">' + numDocs + '</span>' : '\u2014') + '</td>' +
+        '<td class="actions">' +
+          '<button class="btn-view" onclick="verProyecto(\'' + id + '\')">Ver</button>' +
+          '<button class="btn-edit" onclick="editarProyecto(\'' + id + '\')">Editar</button>' +
+          '<button class="btn-del" onclick="eliminarProyecto(\'' + id + '\')">Eliminar</button>' +
+        '</td>' +
+      '</tr>';
     }).join('');
   }
   renderProyectoStats();
@@ -778,12 +835,11 @@ function renderProyectoStats() {
   const valorCartera = enCartera.reduce((s, p) => s + (p.monto || 0), 0);
   const completados = lista.filter(p => p.estado === 'Completado');
   const valorCompletado = completados.reduce((s, p) => s + (p.monto || 0), 0);
-  document.getElementById('proyectos-stats').innerHTML = `
-    <div class="stat-card"><div class="label">Total Proyectos</div><div class="value">${lista.length}</div></div>
-    <div class="stat-card yellow"><div class="label">En Cartera</div><div class="value">${enCartera.length}</div><div class="sub">${fmt$(valorCartera)}</div></div>
-    <div class="stat-card green"><div class="label">Completados</div><div class="value">${completados.length}</div><div class="sub">${fmt$(valorCompletado)}</div></div>
-    <div class="stat-card red"><div class="label">Rechazados</div><div class="value">${lista.filter(p=>p.estado==='Rechazado').length}</div></div>
-  `;
+  document.getElementById('proyectos-stats').innerHTML =
+    '<div class="stat-card"><div class="label">Total Proyectos</div><div class="value">' + lista.length + '</div></div>' +
+    '<div class="stat-card yellow"><div class="label">En Cartera</div><div class="value">' + enCartera.length + '</div><div class="sub">' + fmt$(valorCartera) + '</div></div>' +
+    '<div class="stat-card green"><div class="label">Completados</div><div class="value">' + completados.length + '</div><div class="sub">' + fmt$(valorCompletado) + '</div></div>' +
+    '<div class="stat-card red"><div class="label">Rechazados</div><div class="value">' + lista.filter(p => p.estado === 'Rechazado').length + '</div></div>';
 }
 
 // ===================== REPORTES =====================
@@ -793,7 +849,6 @@ function renderReportes() {
   const clientes = contactos.filter(c => c.tipo === 'Cliente').length;
   const prospectos = contactos.filter(c => c.tipo === 'Prospecto').length;
   const proveedores = contactos.filter(c => c.tipo === 'Proveedor').length;
-  const partners = contactos.filter(c => c.tipo === 'Partner').length;
   const valorPotencial = contactos.reduce((s, c) => s + (c.valor || 0), 0);
   const enCartera = proyectos.filter(p => !['Completado', 'Rechazado'].includes(p.estado));
   const valorCartera = enCartera.reduce((s, p) => s + (p.monto || 0), 0);
@@ -801,35 +856,32 @@ function renderReportes() {
   const tasaConversion = proyectos.length > 0 ? ((completados / proyectos.length) * 100).toFixed(1) : '0.0';
   const montoPromedio = proyectos.length > 0 ? proyectos.reduce((s, p) => s + (p.monto || 0), 0) / proyectos.length : 0;
 
-  document.getElementById('reportes-stats').innerHTML = `
-    <div class="stat-card"><div class="label">Total Contactos</div><div class="value">${contactos.length}</div></div>
-    <div class="stat-card green"><div class="label">Clientes</div><div class="value">${clientes}</div></div>
-    <div class="stat-card yellow"><div class="label">Prospectos</div><div class="value">${prospectos}</div></div>
-    <div class="stat-card cyan"><div class="label">Proveedores</div><div class="value">${proveedores}</div></div>
-    <div class="stat-card"><div class="label">Valor Potencial Total</div><div class="value">${fmt$(valorPotencial)}</div></div>
-    <div class="stat-card yellow"><div class="label">Valor en Cartera</div><div class="value">${fmt$(valorCartera)}</div></div>
-    <div class="stat-card green"><div class="label">Tasa de Conversi&oacute;n</div><div class="value">${tasaConversion}%</div><div class="sub">${completados} de ${proyectos.length} proyectos</div></div>
-    <div class="stat-card"><div class="label">Monto Promedio</div><div class="value">${fmt$(montoPromedio)}</div></div>
-  `;
+  document.getElementById('reportes-stats').innerHTML =
+    '<div class="stat-card"><div class="label">Total Contactos</div><div class="value">' + contactos.length + '</div></div>' +
+    '<div class="stat-card green"><div class="label">Clientes</div><div class="value">' + clientes + '</div></div>' +
+    '<div class="stat-card yellow"><div class="label">Prospectos</div><div class="value">' + prospectos + '</div></div>' +
+    '<div class="stat-card cyan"><div class="label">Proveedores</div><div class="value">' + proveedores + '</div></div>' +
+    '<div class="stat-card"><div class="label">Valor Potencial Total</div><div class="value">' + fmt$(valorPotencial) + '</div></div>' +
+    '<div class="stat-card yellow"><div class="label">Valor en Cartera</div><div class="value">' + fmt$(valorCartera) + '</div></div>' +
+    '<div class="stat-card green"><div class="label">Tasa de Conversi\u00f3n</div><div class="value">' + tasaConversion + '%</div><div class="sub">' + completados + ' de ' + proyectos.length + ' proyectos</div></div>' +
+    '<div class="stat-card"><div class="label">Monto Promedio</div><div class="value">' + fmt$(montoPromedio) + '</div></div>';
 
-  // Resumen proyectos por estado
-  const estados = ['Propuesta', 'En negociación', 'Aprobado', 'En proceso', 'Completado', 'Rechazado'];
+  const estados = ['Propuesta', 'En negociaci\u00f3n', 'Aprobado', 'En proceso', 'Completado', 'Rechazado'];
   const totalMonto = proyectos.reduce((s, p) => s + (p.monto || 0), 0);
   document.getElementById('tabla-resumen-proyectos').innerHTML = estados.map(e => {
     const ps = proyectos.filter(p => p.estado === e);
     const monto = ps.reduce((s, p) => s + (p.monto || 0), 0);
     const pct = totalMonto > 0 ? ((monto / totalMonto) * 100).toFixed(1) : '0.0';
-    return `<tr><td>${badgeEstadoProyecto(e)}</td><td>${ps.length}</td><td>${fmt$(monto)}</td><td>${pct}%</td></tr>`;
+    return '<tr><td>' + badgeEstadoProyecto(e) + '</td><td>' + ps.length + '</td><td>' + fmt$(monto) + '</td><td>' + pct + '%</td></tr>';
   }).join('');
 
-  // Resumen contactos por tipo
   const tipos = ['Cliente', 'Prospecto', 'Proveedor', 'Partner'];
   const totalValor = contactos.reduce((s, c) => s + (c.valor || 0), 0);
   document.getElementById('tabla-resumen-contactos').innerHTML = tipos.map(t => {
     const cs = contactos.filter(c => c.tipo === t);
     const val = cs.reduce((s, c) => s + (c.valor || 0), 0);
     const pct = totalValor > 0 ? ((val / totalValor) * 100).toFixed(1) : '0.0';
-    return `<tr><td>${badgeTipo(t)}</td><td>${cs.length}</td><td>${fmt$(val)}</td><td>${pct}%</td></tr>`;
+    return '<tr><td>' + badgeTipo(t) + '</td><td>' + cs.length + '</td><td>' + fmt$(val) + '</td><td>' + pct + '%</td></tr>';
   }).join('');
 }
 
@@ -845,7 +897,7 @@ function descargarArchivo(nombre, contenido, tipo) {
 
 function descargarEmails() {
   const emails = getContactos().map(c => c.email).filter(Boolean).join('\n');
-  if (!emails) { toast('No hay emails para descargar', 'error'); return; }
+  if (!emails) { toast('No hay emails', 'error'); return; }
   descargarArchivo('emails_crm.txt', emails, 'text/plain');
   toast('Emails descargados', 'success');
 }
@@ -853,34 +905,40 @@ function descargarEmails() {
 function descargarContactosCSV() {
   const contactos = getContactos();
   if (!contactos.length) { toast('No hay contactos', 'error'); return; }
-  const header = 'Nombre,Email,Teléfono,Empresa,Puesto,Tipo,Estado,Valor Potencial\n';
-  const rows = contactos.map(c => [c.nombre, c.email, c.telefono, c.empresa, c.puesto, c.tipo, c.estado, c.valor].map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join(',')).join('\n');
+  const header = 'Nombre,Email,Tel\u00e9fono,Empresa,Puesto,Tipo,Estado,Valor Potencial\n';
+  const rows = contactos.map(c => [c.nombre, c.email, c.telefono, c.empresa, c.puesto, c.tipo, c.estado, c.valor].map(v => '"' + (v || '').toString().replace(/"/g, '""') + '"').join(',')).join('\n');
   descargarArchivo('contactos_crm.csv', '\uFEFF' + header + rows, 'text/csv;charset=utf-8');
-  toast('CSV de contactos descargado', 'success');
+  toast('CSV descargado', 'success');
 }
 
 function descargarProyectosCSV() {
   const proyectos = getProyectos();
-  const contactos = getContactos();
   if (!proyectos.length) { toast('No hay proyectos', 'error'); return; }
   const header = 'Proyecto,Contacto,Estado,Monto,Fecha Propuesta,Fecha Entrega\n';
   const rows = proyectos.map(p => {
-    const c = contactos.find(x => x.id === p.contacto_id);
-    return [p.titulo, c ? c.nombre : '', p.estado, p.monto, p.fecha_propuesta, p.fecha_entrega].map(v => `"${(v || '').toString().replace(/"/g, '""')}"`).join(',');
+    const c = contactosCache[p.contacto_id];
+    return [p.titulo, c ? c.nombre : '', p.estado, p.monto, p.fecha_propuesta, p.fecha_entrega].map(v => '"' + (v || '').toString().replace(/"/g, '""') + '"').join(',');
   }).join('\n');
   descargarArchivo('proyectos_crm.csv', '\uFEFF' + header + rows, 'text/csv;charset=utf-8');
-  toast('CSV de proyectos descargado', 'success');
+  toast('CSV descargado', 'success');
 }
 
-function exportarJSON() {
-  const data = {
-    crm_contactos: getContactos(),
-    crm_proyectos: getProyectos(),
-    crm_documentos: loadDocs(),
-    exportado: new Date().toISOString()
-  };
-  descargarArchivo('crm_backup_' + today() + '.json', JSON.stringify(data, null, 2), 'application/json');
-  toast('Backup exportado', 'success');
+async function exportarJSON() {
+  try {
+    const [cSnap, pSnap, dmSnap, ddSnap] = await Promise.all([
+      refContactos.once('value'), refProyectos.once('value'),
+      refDocsMeta.once('value'), refDocsData.once('value')
+    ]);
+    const data = {
+      crm_contactos: cSnap.val() || {},
+      crm_proyectos: pSnap.val() || {},
+      crm_documentos_meta: dmSnap.val() || {},
+      crm_documentos_data: ddSnap.val() || {},
+      exportado: new Date().toISOString()
+    };
+    descargarArchivo('crm_backup_' + today() + '.json', JSON.stringify(data, null, 2), 'application/json');
+    toast('Backup exportado', 'success');
+  } catch (err) { toast('Error: ' + err.message, 'error'); }
 }
 
 function importarJSON(input) {
@@ -890,64 +948,57 @@ function importarJSON(input) {
   reader.onload = function(e) {
     try {
       const data = JSON.parse(e.target.result);
-      if (!data.crm_contactos || !data.crm_proyectos) throw new Error('Formato inválido');
-      mostrarConfirmacion('Importar Datos', 'Se reemplazarán todos los datos actuales con los del archivo importado. ¿Continuar?', () => {
-        setContactos(data.crm_contactos);
-        setProyectos(data.crm_proyectos);
-        saveDocs(data.crm_documentos || {});
-        renderAll();
-        toast('Datos importados correctamente', 'success');
+      if (!data.crm_contactos && !data.crm_proyectos) throw new Error('Formato inv\u00e1lido');
+      mostrarConfirmacion('Importar Datos', 'Se reemplazar\u00e1n todos los datos actuales con los del archivo. \u00bfContinuar?', async () => {
+        try {
+          await refContactos.set(data.crm_contactos || {});
+          await refProyectos.set(data.crm_proyectos || {});
+          await refDocsMeta.set(data.crm_documentos_meta || {});
+          await refDocsData.set(data.crm_documentos_data || {});
+          toast('Datos importados correctamente', 'success');
+        } catch (err) { toast('Error: ' + err.message, 'error'); }
       });
-    } catch (err) {
-      toast('Error: archivo JSON inválido', 'error');
-    }
+    } catch (err) { toast('Archivo JSON inv\u00e1lido', 'error'); }
   };
   reader.readAsText(file);
   input.value = '';
 }
 
 function confirmarBorrarTodo() {
-  mostrarConfirmacion('Borrar Todos los Datos', '¿Estás seguro de eliminar TODOS los contactos, proyectos y documentos? Esta acción no se puede deshacer.', () => {
-    localStorage.removeItem(KEYS.contactos);
-    localStorage.removeItem(KEYS.proyectos);
-    localStorage.removeItem(KEYS.documentos);
-    renderAll();
-    toast('Todos los datos han sido eliminados', 'success');
+  mostrarConfirmacion('Borrar Todos los Datos', '\u00bfEst\u00e1s seguro de eliminar TODOS los datos? Esta acci\u00f3n no se puede deshacer.', async () => {
+    try {
+      await Promise.all([refContactos.remove(), refProyectos.remove(), refDocsMeta.remove(), refDocsData.remove()]);
+      toast('Todos los datos eliminados', 'success');
+    } catch (err) { toast('Error: ' + err.message, 'error'); }
   });
 }
 
 function renderStorageInfo() {
-  const contactos = getContactos();
-  const proyectos = getProyectos();
-  const docs = loadDocs();
+  const contactos = getContactos().length;
+  const proyectos = getProyectos().length;
   let totalDocs = 0;
-  Object.values(docs).forEach(arr => totalDocs += arr.length);
-  let usedBytes = 0;
-  for (const key of Object.keys(localStorage)) {
-    usedBytes += localStorage.getItem(key).length * 2;
-  }
-  const usedMB = (usedBytes / (1024 * 1024)).toFixed(2);
-  document.getElementById('storage-info').innerHTML = `
-    <dt>Contactos</dt><dd>${contactos.length}</dd>
-    <dt>Proyectos</dt><dd>${proyectos.length}</dd>
-    <dt>Documentos</dt><dd>${totalDocs}</dd>
-    <dt>Espacio usado</dt><dd>${usedMB} MB</dd>
-    <dt>L&iacute;mite estimado</dt><dd>~5-10 MB (depende del navegador)</dd>
-  `;
+  Object.values(docsMetaCache).forEach(obj => { totalDocs += Object.keys(obj).length; });
+  document.getElementById('storage-info').innerHTML =
+    '<dt>Contactos</dt><dd>' + contactos + '</dd>' +
+    '<dt>Proyectos</dt><dd>' + proyectos + '</dd>' +
+    '<dt>Documentos</dt><dd>' + totalDocs + '</dd>' +
+    '<dt>Base de datos</dt><dd>Firebase Realtime Database</dd>' +
+    '<dt>Sincronizaci\u00f3n</dt><dd>Tiempo real (todos los usuarios)</dd>' +
+    '<dt>Plan</dt><dd>Spark (gratuito) \u2014 1GB almacenamiento</dd>';
 }
 
 // ===================== BADGES =====================
 function badgeTipo(tipo) {
-  const map = { Cliente: 'badge-green', Prospecto: 'badge-yellow', Proveedor: 'badge-blue', Partner: 'badge-purple' };
-  return `<span class="badge ${map[tipo] || 'badge-gray'}">${esc(tipo)}</span>`;
+  var map = { Cliente: 'badge-green', Prospecto: 'badge-yellow', Proveedor: 'badge-blue', Partner: 'badge-purple' };
+  return '<span class="badge ' + (map[tipo] || 'badge-gray') + '">' + esc(tipo) + '</span>';
 }
 function badgeEstadoContacto(estado) {
-  const map = { Activo: 'badge-green', Inactivo: 'badge-gray', 'En negociación': 'badge-yellow', Descalificado: 'badge-red' };
-  return `<span class="badge ${map[estado] || 'badge-gray'}">${esc(estado)}</span>`;
+  var map = { Activo: 'badge-green', Inactivo: 'badge-gray', 'En negociaci\u00f3n': 'badge-yellow', Descalificado: 'badge-red' };
+  return '<span class="badge ' + (map[estado] || 'badge-gray') + '">' + esc(estado) + '</span>';
 }
 function badgeEstadoProyecto(estado) {
-  const map = { Propuesta: 'badge-blue', 'En negociación': 'badge-yellow', Aprobado: 'badge-green', 'En proceso': 'badge-cyan', Completado: 'badge-green', Rechazado: 'badge-red' };
-  return `<span class="badge ${map[estado] || 'badge-gray'}">${esc(estado)}</span>`;
+  var map = { Propuesta: 'badge-blue', 'En negociaci\u00f3n': 'badge-yellow', Aprobado: 'badge-green', 'En proceso': 'badge-cyan', Completado: 'badge-green', Rechazado: 'badge-red' };
+  return '<span class="badge ' + (map[estado] || 'badge-gray') + '">' + esc(estado) + '</span>';
 }
 
 // ===================== MODAL =====================
@@ -962,13 +1013,9 @@ function mostrarConfirmacion(titulo, msg, onConfirm) {
   abrirModal('modal-confirm');
 }
 
-// Close modals on overlay click
 document.querySelectorAll('.modal-overlay').forEach(o => {
   o.addEventListener('click', (e) => { if (e.target === o) o.classList.remove('active'); });
 });
-
-// ===================== UTILS =====================
-function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
 // ===================== DRAG & DROP =====================
 const dropZone = document.getElementById('file-drop');
@@ -980,7 +1027,7 @@ dropZone.addEventListener('drop', (e) => {
   if (e.dataTransfer.files.length) previsualizarArchivos(e.dataTransfer.files);
 });
 
-// ===================== INIT =====================
+// ===================== RENDER ALL =====================
 function renderAll() {
   renderContactos();
   actualizarSelectContactos();
@@ -988,7 +1035,6 @@ function renderAll() {
   renderReportes();
   renderStorageInfo();
 }
-renderAll();
 </script>
 </body>
 </html>
